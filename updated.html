@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<title>Suraksha Bus-360 – Demo bus tracking &amp; crowd monitoring</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#101828;--lime:#C8F169;--bg:#F5F7FA;--mut:#667085;--amb:#F5A623;--red:#E5484D;--grn:#2E9E5B;--line:#E4E7EC;--r:16px;--rs:12px;--g:12px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--navy);display:flex;flex-direction:column;font-size:15px;line-height:1.4;overflow:hidden}
+body.lg{font-size:18px}body.hc{--mut:#344054;--line:#475467}
+body.rm *,body.rm *::before{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px;box-shadow:0 0 0 5px var(--lime)}
+.skip{position:absolute;left:-999px;top:0;background:var(--lime);padding:8px 12px;z-index:3000}.skip:focus{left:8px}
+small,.mut{color:var(--mut)}small{font-size:12.5px}
+h1{font-size:21px;margin:0 0 12px;letter-spacing:-.01em}h2{font-size:17px;margin:18px 0 8px}h3{font-size:15px;margin:0 0 6px}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--navy);color:#fff;position:relative;z-index:2100}
+.brand{background:none;border:0;color:#fff;display:flex;gap:10px;align-items:center;text-align:left;padding:0;min-height:44px}
+.brand b{font-size:18px;letter-spacing:-.02em}.brand small{display:block;color:#98A2B3;font-size:11px}
+.dnav{display:none;margin-left:20px;gap:4px}
+.dnav button{background:none;border:0;color:#D0D5DD;padding:10px 16px;border-radius:99px;font-weight:500}
+.dnav button[aria-current=page]{background:var(--lime);color:var(--navy);font-weight:700}
+.hr{margin-left:auto;display:flex;gap:8px;align-items:center}
+.hs{display:none;background:#1D2939;border:0;color:#D0D5DD;border-radius:99px;padding:0 16px;min-height:40px;text-align:left;width:220px}
+.ib{width:44px;height:44px;border-radius:50%;background:#1D2939;border:0;color:#fff;display:grid;place-items:center;font-weight:700}
+.pop{position:absolute;right:10px;top:100%;width:min(340px,92vw);background:#fff;color:var(--navy);border-radius:14px;box-shadow:0 12px 32px rgba(16,24,40,.25);padding:14px;margin-top:6px}
+.pop p{margin:8px 0;font-size:13.5px}
+.demo{background:#FFF4DB;color:#6B4200;padding:6px 14px;font-size:12.5px;font-weight:600;display:flex;gap:8px;align-items:center}
+.demo i{width:8px;height:8px;border-radius:50%;background:var(--amb);flex:none}
+main{flex:1;min-height:0;position:relative}.tab{height:100%}
+.home{display:flex;flex-direction:column}
+.mapcol{position:relative;height:var(--maph,36%);min-height:170px;flex:none;transition:height .25s;isolation:isolate}
+#map{position:absolute;inset:0;background:#E7ECF2}
+.rc{position:absolute;left:10px;top:10px;z-index:600;background:#fff;border-radius:var(--rs);padding:8px 12px;font-size:13px;box-shadow:0 2px 10px rgba(16,24,40,.18);max-width:68%}
+.rc b{font-size:14px}.mapctl{position:absolute;right:10px;bottom:30px;z-index:600}
+.mapctl button{width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(16,24,40,.25);display:grid;place-items:center}
+.panel{flex:1;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;margin-top:-16px;position:relative;z-index:500;padding:4px 14px 28px;box-shadow:0 -6px 20px rgba(16,24,40,.12)}
+.handle{display:block;margin:0 auto 6px;width:80px;height:24px;background:none;border:0;position:relative}
+.handle::after{content:"";position:absolute;left:20px;top:10px;width:40px;height:5px;border-radius:9px;background:#CBD2DC}
+.page{overflow:auto;padding:16px 14px 28px}.wrap{max-width:820px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:var(--g);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.card.sel{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
+.btn{min-height:44px;padding:0 16px;border-radius:var(--rs);border:1px solid #D0D5DD;background:#fff;font-weight:600}
+.btn.primary{background:var(--lime);border-color:var(--lime);color:var(--navy)}.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px}.btn[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.btn{flex:1}
+label.f{display:block;margin-bottom:10px;font-size:12.5px;color:var(--mut);font-weight:600}
+input[type=text],select{width:100%;min-height:46px;border:1px solid #D0D5DD;border-radius:var(--rs);padding:0 12px;background:#fff;margin-top:4px;color:var(--navy)}
+.msg{font-size:13px;margin:8px 0 0;min-height:18px}.msg.err{color:#B42318;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#EEF1F5;border:0}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+button.chip{min-height:36px;padding:0 12px;border:1px solid var(--line);background:#fff}
+.chip.g{background:#E3F6EA;color:#14653A}.chip.a{background:#FEF0D3;color:#8A5600}.chip.r{background:#FDE4E5;color:#A3262B}
+.seg{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto}
+.bus .bmain{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:0;text-align:left}
+.bus .l{display:flex;gap:10px;align-items:flex-start}.bus .l b{display:block}.bus .r{text-align:right;flex:none}.bus .r small{display:block}
+.rid{background:var(--navy);color:#fff;border-radius:8px;padding:3px 8px;font-weight:700;font-size:13px}
+.eta{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1}.eta span{font-size:14px;font-weight:600;letter-spacing:0}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:12.5px;color:var(--mut)}
+.acts{display:flex;gap:8px}.acts .btn{flex:1}
+.bar{height:12px;border-radius:99px;background:#EAECF0;overflow:hidden;margin:6px 0}
+.bar b{display:block;height:100%;border-radius:99px;background:var(--grn);transition:width .4s}.bar.a b{background:var(--amb)}.bar.r b{background:var(--red)}
+.warn{background:#FFF4DB;border-radius:var(--rs);padding:8px 10px;font-size:12.5px;color:#6B4200;margin:8px 0}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.kv div{background:var(--bg);border-radius:var(--rs);padding:8px 10px}.kv small{display:block}
+fieldset{border:0;padding:0;margin:10px 0}legend{font-weight:600;margin-bottom:6px}
+.opt{display:flex;align-items:center;gap:10px;min-height:46px;border:1px solid var(--line);border-radius:var(--rs);padding:0 12px;margin-bottom:6px;background:#fff}
+.opt input{width:20px;height:20px;accent-color:var(--navy)}
+.tg{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:10px;border-bottom:1px solid var(--line)}
+.tg input{width:46px;height:26px;accent-color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.stops{list-style:none;margin:8px 0;padding:0 0 0 14px;border-left:3px solid var(--navy)}.stops li{padding:6px 0 6px 10px;display:flex;justify-content:space-between;gap:8px}
+.empty{text-align:center;color:var(--mut);padding:20px 10px;border:1px dashed #D0D5DD;border-radius:var(--r);background:#fff}
+.mk{background:none;border:0}
+.bus-mk{width:34px;height:34px;border-radius:10px;background:var(--navy);color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.bus-mk.sel{background:var(--lime);color:var(--navy);box-shadow:0 0 0 4px var(--navy)}
+.stop-mk{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--navy);margin:3px}
+.stop-mk.sel{background:var(--lime);width:24px;height:24px;margin:0;box-shadow:0 0 0 3px var(--navy)}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:99px;font-size:13.5px;z-index:4000;max-width:90vw;text-align:center}
+.bnav{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bnav button{background:none;border:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut);font-weight:600}
+.bnav button span.ic{width:52px;height:28px;border-radius:99px;display:grid;place-items:center}
+.bnav button[aria-current=page]{color:var(--navy)}.bnav button[aria-current=page] .ic{background:var(--lime)}
+.leaflet-container{font-family:inherit}
+@media(min-width:900px){
+.dnav{display:flex}.hs{display:block}.bnav{display:none}.brand small{display:block}
+.home{flex-direction:row-reverse}.mapcol{height:auto!important;flex:1}
+.panel{flex:none;width:440px;margin:0;border-radius:0;box-shadow:1px 0 0 var(--line);padding-top:16px}.handle{display:none}
+#toast{bottom:24px}}
+@media(max-width:380px){.brand small{display:none}.eta{font-size:28px}}
+#gate{position:fixed;inset:0;z-index:5000;background:var(--navy);display:grid;place-items:center;padding:16px;overflow:auto}
+.gbox{width:min(420px,100%)}.gbrand{display:flex;gap:10px;align-items:center;color:#fff;margin-bottom:14px}.gbrand small{color:#98A2B3}
+#gate input[type=password]{width:100%;min-height:46px;border:1px solid #D0D5DD;border-radius:var(--rs);padding:0 12px;background:#fff;margin-top:4px;color:var(--navy)}
+#roles{display:grid;grid-template-columns:1fr 1fr;gap:6px}#codelist{max-height:180px;overflow:auto;margin-top:10px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <button class="brand" data-act="go" data-id="home" aria-label="Suraksha Bus-360 home">
+    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#C8F169"/><path d="M20 8c-5 0-9 3.8-9 8.6 0 6.4 9 15.4 9 15.4s9-9 9-15.4C29 11.8 25 8 20 8z" fill="#101828"/><rect x="14.5" y="13" width="11" height="8" rx="2" fill="#C8F169"/><rect x="16" y="15" width="8" height="2.2" rx="1" fill="#101828"/></svg>
+    <span><b>Suraksha Bus-360</b><small>Your bus. Your time. Your ride.</small></span>
+  </button>
+  <nav class="dnav" aria-label="Primary">
+    <button data-act="go" data-id="home" data-i18n="home">Home</button><button data-act="go" data-id="routes" data-i18n="routes">Routes</button><button data-act="go" data-id="saved" data-i18n="saved">Saved</button><button data-act="go" data-id="profile" data-i18n="profile">Profile</button>
+  </nav>
+  <div class="hr">
+    <button class="hs" data-act="focusdest" aria-label="Search stops">Search stops…</button>
+    <button class="ib" id="bell" aria-label="Notifications" aria-expanded="false" aria-controls="notif"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg></button>
+    <button class="ib" data-act="go" data-id="profile" aria-label="Open profile">S</button>
+  </div>
+  <div class="pop" id="notif" hidden role="dialog" aria-label="Notifications">
+    <h3>Notifications <small>(demo)</small></h3>
+    <p>🚌 Sample alert: City Bus is 3 min from MCE Hassan.</p>
+    <p>👥 Sample alert: City Bus is very crowded.</p>
+    <small>These are examples only. Real push notifications need a backend, service workers and user permission.</small>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="closepop">Close</button></div>
+  </div>
+</header>
+<div class="demo"><i></i><span data-i18n="demo">Demo mode — Live KSRTC data not connected</span></div>
+
+<main id="main">
+<section id="tab-home" class="tab home" aria-label="Home">
+  <div class="mapcol">
+    <div id="map" role="application" aria-label="Demo map"></div>
+    <div class="rc" id="rc" aria-live="polite"></div>
+    <div class="mapctl"><button data-act="recenter" aria-label="Recenter map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+  </div>
+  <div class="panel" id="panel">
+    <button class="handle" id="handle" aria-label="Expand or collapse the panel" aria-expanded="true"></button>
+    <form id="sf" class="card" novalidate>
+      <h1 data-i18n="greet">Where are you heading today?</h1>
+      <label class="f"><span data-i18n="from">Pickup stop</span><input type="text" id="from" autocomplete="off" placeholder="e.g. MCE Hassan"></label>
+      <label class="f"><span data-i18n="to">Destination</span><input type="text" id="to" autocomplete="off" placeholder="e.g. Hassan City Bus Stand (optional)"></label>
+      
+      <div class="row"><button class="btn primary" type="submit" data-i18n="search">Search</button><button class="btn" type="button" data-act="locate" data-i18n="loc">Use my location</button></div>
+      <p class="msg" id="smsg" role="status"></p>
+      <small>Saved stops</small><div class="chips" id="savedchips"></div>
+      <small id="rlabel" style="display:block;margin-top:8px">Recent</small><div class="chips" id="recentchips"></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="savestop" data-act="togstop" aria-pressed="false">Save pickup stop</button></div>
+      <small style="display:block;margin-top:8px">Place names are real and stop positions approximate; buses, times and crowd levels are demo data.</small>
+    </form>
+    <h2 data-i18n="nearby">Buses near your stop</h2>
+    <div class="seg" role="group" aria-label="Filter buses">
+      <button class="btn sm" data-act="filter" data-id="all" data-i18n="all">All buses</button>
+      <button class="btn sm" data-act="filter" data-id="soon" data-i18n="soon">Arriving soon</button>
+      <button class="btn sm" data-act="filter" data-id="less" data-i18n="less">Less crowded</button>
+    </div>
+    <div id="buslist"></div>
+    <div id="detail"></div>
+    <div id="crowd"></div>
+    <h2 data-i18n="ride">Find a comfortable ride</h2>
+    <div id="reco"></div>
+  </div>
+</section>
+
+<section id="tab-routes" class="tab page" hidden aria-label="Routes"><div class="wrap">
+  <h1 data-i18n="routes">Routes</h1>
+  <label class="f">Search routes or stops<input type="text" id="rsearch" placeholder="e.g. 101, 201 or Belur" autocomplete="off"></label>
+  <div id="routelist"></div>
+</div></section>
+
+<section id="tab-saved" class="tab page" hidden aria-label="Saved"><div class="wrap">
+  <h1 data-i18n="saved">Saved</h1>
+  <div id="savedview"></div>
+</div></section>
+
+<section id="tab-profile" class="tab page" hidden aria-label="Profile"><div class="wrap">
+  <h1 data-i18n="profile">Profile</h1>
+  <div id="profview"></div>
+</div></section>
+</main>
+
+<nav class="bnav" aria-label="Main">
+  <button data-act="go" data-id="home"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span data-i18n="home">Home</span></button>
+  <button data-act="go" data-id="routes"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></span><span data-i18n="routes">Routes</span></button>
+  <button data-act="go" data-id="saved"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span data-i18n="saved">Saved</span></button>
+  <button data-act="go" data-id="profile"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><span data-i18n="profile">Profile</span></button>
+</nav>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="gate" role="dialog" aria-modal="true" aria-label="Sign in" hidden><div class="gbox">
+ <div class="gbrand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#C8F169"/><path d="M20 8c-5 0-9 3.8-9 8.6 0 6.4 9 15.4 9 15.4s9-9 9-15.4C29 11.8 25 8 20 8z" fill="#101828"/><rect x="14.5" y="13" width="11" height="8" rx="2" fill="#C8F169"/><rect x="16" y="15" width="8" height="2.2" rx="1" fill="#101828"/></svg><span><b style="font-size:20px">Suraksha Bus-360</b><br><small>Your bus. Your time. Your ride.</small></span></div>
+ <form id="lf" class="card" novalidate><h1>Sign in</h1>
+  <fieldset><legend>Continue as</legend><div id="roles"><button type="button" class="btn sm" data-role="student" aria-pressed="true">Student</button><button type="button" class="btn sm" data-role="parent" aria-pressed="false">Parent</button><button type="button" class="btn sm" data-role="college" aria-pressed="false">College admin</button><button type="button" class="btn sm" data-role="transport" aria-pressed="false">Transport admin</button></div></fieldset>
+  <label class="f">Gmail ID<input type="text" inputmode="email" id="lu" placeholder="yourname@gmail.com" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <label class="f">Password<input type="password" id="lp" autocomplete="off" placeholder="Any password"></label>
+  <button class="btn primary" type="submit" style="width:100%">Sign in</button><p class="msg" id="lmsg" role="alert"></p><small>Demo login: any password works. Do not type your real Gmail password.</small></form>
+ <form id="cf" class="card" novalidate hidden><h1>Check buses by route</h1><p class="mut" id="who" style="margin-top:0"></p>
+  <label class="f">Route number or town<input type="text" id="bc" placeholder="e.g. 201 or Belur" autocomplete="off"></label>
+  <p class="msg" id="cmsg" role="alert"></p>
+  <div id="codelist"></div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="gout">Sign out</button></div></form>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+let storageOk=true;
+const store={get(k,d){try{const v=localStorage.getItem('bm_'+k);return v?JSON.parse(v):d}catch(e){storageOk=false;return d}},
+ set(k,v){try{localStorage.setItem('bm_'+k,JSON.stringify(v))}catch(e){storageOk=false}}};
+
+/* ---------- DEMO DATA (fictional). Replace via DataSource below. ---------- */
+const DEMO={
+ stops:[
+  /* Real place names; coordinates are approximate — verify before launch. Add more stops here. */
+  {id:'s1',name:'MCE Hassan',lat:13.02285,lng:76.10349},{id:'s2',name:'Hassan City Bus Stand',lat:13.0072,lng:76.0962}],
+ routes:[
+  {id:'101',name:'City Bus',stops:['s1','s2'],mins:15}],
+ /* etas: minutes to each upcoming stop; pct: simulated occupancy %; trend: +1 busier, 0 steady, -1 easing */
+ buses:[
+  {id:'B1',route:'101',lat:13.0260,lng:76.1050,etas:{s1:3,s2:14},pct:90,trend:1,upd:20,delay:2},
+  {id:'B2',route:'101',lat:13.0308,lng:76.1072,etas:{s1:9,s2:20},pct:30,trend:0,upd:45,delay:0},
+  {id:'B3',route:'101',lat:13.0369,lng:76.1101,etas:{s1:16,s2:27},pct:58,trend:1,upd:30,delay:1}]
+};
+/* Hassan district corridors: taluk towns <-> Hassan City Bus Stand. Town names are real; positions and durations are approximate; buses and times are demo only. Replace with real route numbers and intermediate stops. */
+[['Belur',13.1658,75.8650,50],['Halebidu',13.2128,75.9946,40],['Sakleshpur',12.9453,75.7845,60],['Arsikere',13.3144,76.2578,60],['Channarayapatna',12.9060,76.3880,50],['Holenarasipur',12.7886,76.2430,40],['Arkalgud',12.7620,76.0510,45],['Shravanabelagola',12.8540,76.4840,60],['Alur',12.9710,75.9930,40]].forEach(([n,la,ln,m],i)=>{
+ const id='s'+(i+3);
+ DEMO.stops.push({id,name:n+' Bus Stand',lat:la,lng:ln});
+ [[String(201+i),['s2',id],'Hassan → '+n],[String(301+i),[id,'s2'],n+' → Hassan']].forEach(([rid,st,nm],d)=>{
+  DEMO.routes.push({id:rid,name:nm,stops:st,mins:m});
+  const o=DEMO.stops.find(s=>s.id===st[0]),e=DEMO.stops.find(s=>s.id===st[1]);
+  [0,1].forEach(j=>{const k=(i*2+d+j*3)%6,a=3+((i*3+d*2+j*9)%12);
+   DEMO.buses.push({id:'B'+(DEMO.buses.length+1),route:rid,lat:o.lat+(o.lat-e.lat)*.12*(j+1),lng:o.lng+(o.lng-e.lng)*.12*(j+1),etas:{[st[0]]:a,[st[1]]:a+m},pct:[90,30,58,72,25,45][k],trend:[1,0,1,-1,0,1][k],upd:15+(i*7+j*13)%50,delay:(i+j)%4})})})});
+/* Replace each method with a fetch() to your backend: live GPS, routes/stops, ETAs, occupancy. */
+const DataSource={
+ async getStops(){return DEMO.stops},async getRoutes(){return DEMO.routes},
+ async getBuses(){return DEMO.buses}, /* live coordinates + ETAs + occupancy */
+ async getCrowdReports(){return store.get('reports',[])}
+};
+
+/* ---------- i18n ---------- */
+const I18N={en:{greet:'Where are you heading today?',from:'Pickup stop',to:'Destination',search:'Search',loc:'Use my location',home:'Home',routes:'Routes',saved:'Saved',profile:'Profile',demo:'Demo mode — Live KSRTC data not connected',nearby:'Buses near your stop',view:'View route',save:'Save route',less:'Less crowded',mod:'Moderately crowded',very:'Very crowded',all:'All buses',soon:'Arriving soon',ride:'Find a comfortable ride',crowd:'Crowd monitoring'},
+ kn:{greet:'ನೀವು ಇಂದು ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತಿದ್ದೀರಿ?',from:'ಹತ್ತುವ ನಿಲ್ದಾಣ',to:'ಗಮ್ಯಸ್ಥಾನ',search:'ಹುಡುಕಿ',loc:'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ',home:'ಮುಖಪುಟ',routes:'ಮಾರ್ಗಗಳು',saved:'ಉಳಿಸಿದ್ದು',profile:'ಪ್ರೊಫೈಲ್',demo:'ಡೆಮೊ ಮೋಡ್ — ನೇರ KSRTC ಡೇಟಾ ಸಂಪರ್ಕಿಸಿಲ್ಲ',nearby:'ನಿಮ್ಮ ನಿಲ್ದಾಣದ ಬಳಿಯ ಬಸ್‌ಗಳು',view:'ಮಾರ್ಗ ನೋಡಿ',save:'ಮಾರ್ಗ ಉಳಿಸಿ',less:'ಕಡಿಮೆ ಜನಸಂದಣಿ',mod:'ಮಧ್ಯಮ ಜನಸಂದಣಿ',very:'ಹೆಚ್ಚು ಜನಸಂದಣಿ',all:'ಎಲ್ಲಾ ಬಸ್‌ಗಳು',soon:'ಶೀಘ್ರದಲ್ಲಿ ಬರುವವು',ride:'ಆರಾಮದಾಯಕ ಪ್ರಯಾಣ ಹುಡುಕಿ',crowd:'ಜನಸಂದಣಿ ನಿಗಾ'}};
+const t=k=>(I18N[state.lang]||I18N.en)[k]||I18N.en[k]||k;
+
+/* ---------- State ---------- */
+const state={tab:'home',from:'s2',to:null,routeId:'201',busId:'B4',filter:'all',detailOpen:true,compare:[],user:null,dataOk:true,
+ lang:store.get('lang','en'),saved:store.get('saved',{stops:['s1','s2'],routes:[]}),labels:store.get('labels',{s1:'College',s2:'Bus stand'}),
+ reports:store.get('reports',[]),recent:store.get('recent',[]),
+ set:store.get('settings',{approach:true,crowdAlerts:false,reportNudge:false,large:false,contrast:false,motion:false,before:10,remind:true}),
+ routeOpen:null,rq:'',share:null,photos:[]};
+const S=id=>DEMO.stops.find(s=>s.id===id),R=id=>DEMO.routes.find(r=>r.id===id);
+{const ok=i=>DEMO.stops.some(s=>s.id===i);state.saved.stops=state.saved.stops.filter(ok);state.saved.routes=state.saved.routes.filter(i=>DEMO.routes.some(r=>r.id===i));state.recent=state.recent.filter(r=>ok(r.f)&&(!r.t||ok(r.t)));Object.keys(state.labels).forEach(k=>{if(!ok(k))delete state.labels[k]})}
+const cat=p=>p<40?'g':p<75?'a':'r';
+const CL=c=>t({g:'less',a:'mod',r:'very'}[c]);
+const chip=c=>`<span class="chip ${c}"><i></i>${CL(c)}</span>`;
+const clock=m=>new Date(Date.now()+m*60000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const km=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const persist=()=>{store.set('lang',state.lang);store.set('saved',state.saved);store.set('labels',state.labels);store.set('reports',state.reports);store.set('recent',state.recent);store.set('settings',state.set)};
+let tt;const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)};
+const msg=(m,err)=>{const e=$('#smsg');e.textContent=m;e.className='msg'+(err?' err':'')};
+const sname=id=>state.labels[id]&&state.saved.stops.includes(id)?`${state.labels[id]} (${S(id).name})`:S(id).name;
+
+/* buses serving the chosen trip, enriched for the selected pickup stop */
+function tripBuses(){
+ return DEMO.buses.filter(b=>b.etas[state.from]!==undefined&&R(b.route).stops[R(b.route).stops.length-1]!==state.from).filter(b=>{
+  if(!state.to)return true;const st=R(b.route).stops,i=st.indexOf(state.from),j=st.indexOf(state.to);return j>i&&i>=0}).map(b=>{
+  const keys=Object.keys(b.etas),s=S(state.from);
+  return {...b,eta:b.etas[state.from],next:keys[0],away:keys.indexOf(state.from),dist:km(b.lat,b.lng,s.lat,s.lng)}}).sort((a,b)=>a.eta-b.eta)}
+function visibleBuses(){const l=tripBuses();return state.filter==='soon'?l.filter(b=>b.eta<=8):state.filter==='less'?l.filter(b=>cat(b.pct)==='g'):l}
+function curBus(){const l=tripBuses();return l.find(b=>b.id===state.busId)||l[0]||null}
+
+/* ---------- Map ---------- */
+const busSvg='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/><circle cx="8" cy="14.5" r=".8" fill="currentColor"/><circle cx="16" cy="14.5" r=".8" fill="currentColor"/></svg>';
+const MapView={mode:null,m:null,g:null,
+ init(){
+  if(window.L&&!window.__noLeaflet){try{
+   this.m=L.map('map',{zoomControl:false}).setView([13.007,76.099],13);L.control.zoom({position:'topright'}).addTo(this.m);
+   const E='https://server.arcgisonline.com/ArcGIS/rest/services/';
+   L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Imagery © Esri and contributors'}).addTo(this.m);
+   ['Reference/World_Transportation','Reference/World_Boundaries_and_Places'].forEach(n=>L.tileLayer(E+n+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:18}).addTo(this.m));
+   this.g=L.layerGroup().addTo(this.m);this.mode='leaflet'}catch(e){this.mode=null}}
+  if(!this.mode)this.mode='svg'},
+ draw(fit){
+  const r=R(state.routeId),pts=r.stops.map(i=>[S(i).lat,S(i).lng]);
+  $('#rc').innerHTML=`<b>${r.id}</b> ${esc(S(r.stops[0]).name)} → ${esc(S(r.stops[r.stops.length-1]).name)}<br><small>${r.mins} min · ${r.stops.length} stops · demo route${this.mode==='svg'?' · offline preview map':''}</small>`;
+  if(this.mode==='leaflet'){
+   const g=this.g;g.clearLayers();
+   Roads.load(r);const rp=Roads.c[r.id]||pts;L.polyline(rp,{color:'#101828',weight:7,opacity:.9}).addTo(g);L.polyline(rp,{color:'#C8F169',weight:3}).addTo(g);
+   DEMO.stops.forEach(s=>L.marker([s.lat,s.lng],{icon:L.divIcon({className:'mk',html:`<div class="stop-mk${s.id===state.from?' sel':''}"></div>`,iconSize:[22,22]}),title:s.name}).bindTooltip(s.name).on('click',()=>act('pick',s.id)).addTo(g));
+   DEMO.buses.filter(b=>b.route===state.routeId).forEach(b=>L.marker(Roads.at(b),{icon:L.divIcon({className:'mk',html:`<div class="bus-mk${b.id===state.busId?' sel':''}">${busSvg}</div>`,iconSize:[34,34]}),title:'Demo bus '+b.route,zIndexOffset:b.id===state.busId?500:0}).bindTooltip(`Demo ${b.route} · ${CL(cat(b.pct))}`).on('click',()=>act('sel',b.id)).addTo(g));
+   if(state.user)L.circleMarker([state.user.lat,state.user.lng],{radius:8,color:'#fff',weight:3,fillColor:'#2563EB',fillOpacity:1}).bindTooltip('You (approx.)').addTo(g);
+   if(fit)this.m.fitBounds(rp,{padding:[50,50]});
+  }else{
+   const la0=Math.min(...pts.map(p=>p[0])),la1=Math.max(...pts.map(p=>p[0])),ln0=Math.min(...pts.map(p=>p[1])),ln1=Math.max(...pts.map(p=>p[1])),kk=Math.min(520/Math.max((ln1-ln0)*.974,.012),320/Math.max(la1-la0,.012)),cx=(ln0+ln1)/2,cy=(la0+la1)/2;
+   const P=(la,ln)=>[300+(ln-cx)*kk*.974,200-(la-cy)*kk].map(n=>n.toFixed(1));
+   const line=pts.map(p=>P(...p).join(',')).join(' ');
+   let me='';if(state.share&&state.share.pos){const q=P(state.share.pos.lat,state.share.pos.lng);if(+q[0]>0&&+q[0]<600&&+q[1]>0&&+q[1]<400)me='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="9" fill="#2563EB" stroke="#fff" stroke-width="3"><title>Your shared location</title></circle>'}
+   const stops=DEMO.stops.map(s=>{const[x,y]=P(s.lat,s.lng),sel=s.id===state.from;return `<g data-stop="${s.id}" role="button" tabindex="0" aria-label="Stop ${esc(s.name)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${sel?11:7}" fill="${sel?'#C8F169':'#fff'}" stroke="#101828" stroke-width="${sel?4:3}"/><text x="${x}" y="${+y+22}" font-size="11" font-weight="600" text-anchor="middle" fill="#101828" stroke="#E7ECF2" stroke-width="3" paint-order="stroke">${esc(s.name)}</text></g>`}).join('');
+   const buses=DEMO.buses.map(b=>{const[x,y]=P(b.lat,b.lng),sel=b.id===state.busId;return `<g data-bus="${b.id}" role="button" tabindex="0" aria-label="Demo bus ${b.route}" style="cursor:pointer"><rect x="${x-14}" y="${y-14}" width="28" height="28" rx="8" fill="${sel?'#C8F169':'#101828'}" stroke="${sel?'#101828':'#fff'}" stroke-width="${sel?4:2}"/><text x="${x}" y="${+y+4}" font-size="10" font-weight="800" text-anchor="middle" fill="${sel?'#101828':'#fff'}">${b.route}</text></g>`}).join('');
+   $('#map').innerHTML=`<svg viewBox="0 0 600 400" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Offline preview map of demo stops and buses"><rect width="600" height="400" fill="#E7ECF2"/><defs><clipPath id="cp"><rect width="600" height="400"/></clipPath></defs><g clip-path="url(#cp)"><path d="M0 300C150 260 250 340 400 300S560 250 600 270" stroke="#BCD4EA" stroke-width="22" fill="none"/><g stroke="#fff" stroke-width="6" fill="none"><path d="M0 120h600M0 230h600M120 0v400M300 0v400M470 0v400"/></g><polyline points="${line}" fill="none" stroke="#101828" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${line}" fill="none" stroke="#C8F169" stroke-width="3" stroke-linejoin="round"/>${stops}${buses}${me}</g><text x="12" y="392" font-size="10" fill="#667085">Offline preview · not to scale · demo data</text></svg>`}},
+ recenter(){
+  if(state.user&&this.mode==='leaflet')this.m.setView([state.user.lat,state.user.lng],15);
+  else if(this.mode==='leaflet'){const s=S(state.from);this.m.setView([s.lat,s.lng],15)}
+  this.draw(false);toast(state.user?'Centered on your location':'Centered on your pickup stop')},
+ refresh(){if(this.m)setTimeout(()=>this.m.invalidateSize(),60)}};
+$('#map').addEventListener('click',e=>{const b=e.target.closest('[data-bus]'),s=e.target.closest('[data-stop]');if(b)act('sel',b.dataset.bus);else if(s)act('pick',s.dataset.stop)});
+$('#map').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const b=e.target.closest('[data-bus]'),s=e.target.closest('[data-stop]');if(b||s){e.preventDefault();b?act('sel',b.dataset.bus):act('pick',s.dataset.stop)}}});
+
+/* ---------- Renderers ---------- */
+function busCard(b){
+ const c=cat(b.pct),sel=b.id===state.busId,rt=R(b.route),sv=state.saved.routes.includes(rt.id),last=rt.stops[rt.stops.length-1];
+ return `<article class="card bus${sel?' sel':''}"><button class="bmain" data-act="sel" data-id="${b.id}" aria-pressed="${sel}" aria-label="Select demo bus ${rt.id}, arrives in ${b.eta} minutes, ${CL(c)}">
+ <div class="l"><span class="rid">${rt.id}</span><div><b>${esc(S(rt.stops[0]).name)} → ${esc(S(last).name)}</b><small>Next stop: ${esc(S(b.next).name)}</small></div></div>
+ <div class="r"><div class="eta">${b.eta}<span> min</span></div><small>Est. arrival ${clock(b.eta)}</small><small>Scheduled ${clock(b.eta-b.delay)}</small></div></button>
+ <div class="meta">${chip(c)}<span>${b.dist.toFixed(1)} km straight-line</span><span>Updated ${b.upd}s ago (demo)</span></div>
+ <div class="acts"><button class="btn sm" data-act="view" data-id="${rt.id}">${t('view')}</button><button class="btn sm" data-act="saver" data-id="${rt.id}" aria-pressed="${sv}">${sv?'Saved ✓':t('save')}</button></div></article>`}
+function renderBuses(){
+ const l=visibleBuses();
+ $$('[data-act=filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===state.filter));
+ if(!state.dataOk){$('#buslist').innerHTML='<div class="empty">Live tracking is unavailable right now. No bus information is shown because none can be verified.</div>';return}
+ $('#buslist').innerHTML=l.length?l.map(busCard).join(''):`<div class="empty">${tripBuses().length?'No demo buses match this filter. Try “All buses”.':'No demo buses serve this pickup'+(state.to?' and destination':'')+'. Try MCE Hassan, Hassan City Bus Stand or a town like Belur.'}</div>`}
+function renderDetail(){
+ const b=curBus();if(!b||!state.detailOpen||!state.dataOk){$('#detail').innerHTML='';return}
+ const rt=R(b.route);
+ $('#detail').innerHTML=`<section class="card" aria-label="Bus details"><div class="row" style="justify-content:space-between"><h3>Demo bus ${rt.id} · ${esc(rt.name)}</h3><button class="btn sm" data-act="closedetail" aria-label="Close details">Close</button></div>
+ <div class="kv"><div><small>Next stop</small><b>${esc(S(b.next).name)}</b></div><div><small>Estimated arrival at ${esc(S(state.from).name)}</small><b>${b.eta} min (${clock(b.eta)})</b></div><div><small>Crowd (demo)</small><b>${CL(cat(b.pct))}</b></div><div><small>Journey</small><b>${rt.mins} min end to end</b></div></div>
+ <small>Estimated times are calculated from sample data, not from a GPS feed.</small></section>`}
+function ago(ts){const m=Math.round((Date.now()-ts)/60000);return m<1?'just now':m+' min ago'}
+let watchId=null;
+function shareText(){const s=state.share;return s.pos?`Sharing live location for demo bus ${s.bus} · ±${Math.round(s.pos.acc)} m accuracy · updated ${ago(s.pos.ts)}. Visible only to you in this prototype.`:`Sharing started for demo bus ${s.bus} — waiting for a GPS fix…`}
+function startShare(){
+ const b=curBus(),m=$('#sharemsg'),fail=x=>{m.textContent=x;m.className='msg err'};
+ if(!b)return;
+ if(!$('#shareok').checked)return fail('Tick the box to confirm you are on this bus.');
+ if(!navigator.geolocation)return fail('This browser cannot share location.');
+ state.share={bus:b.id,pos:null};renderCrowd();
+ watchId=navigator.geolocation.watchPosition(p=>{if(!state.share)return;state.share.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,ts:Date.now()};const e=$('#shareStatus');if(e)e.textContent=shareText();MapView.draw(false)},
+  err=>{stopShare();const m2=$('#sharemsg');if(m2){m2.textContent=err.code===1?'Location permission was denied. Nothing was shared.':'Could not get a location fix. Try again outdoors or near a window.';m2.className='msg err'}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function stopShare(){if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;state.share=null;renderCrowd();MapView.draw(false)}
+function addPhoto(file){
+ const m=$('#photomsg'),bad=x=>{m.textContent=x;m.className='msg err'};
+ if(!file)return;
+ if(!/^image\//.test(file.type))return bad('Please choose an image file.');
+ if(file.size>15*1024*1024)return bad('That photo is over 15 MB. Choose a smaller one.');
+ const fr=new FileReader();
+ fr.onerror=()=>bad('Could not read that photo.');
+ fr.onload=()=>{const im=new Image();im.onerror=()=>bad('That file is not a readable image.');
+  im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   const b=curBus();state.photos.push({bus:b?b.id:'',url:c.toDataURL('image/jpeg',.7),ts:Date.now()});state.photos=state.photos.slice(-6);toast('Photo added on this device only');renderCrowd()};
+  im.src=fr.result};
+ fr.readAsDataURL(file)}
+function helpCard(b){
+ const s=state.share,mine=state.photos.filter(p=>p.bus===b.id);
+ return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3>Riding this bus? Help others</h3>
+ ${s?`<div class="warn" id="shareStatus">${shareText()}</div><button class="btn dark" data-act="stopshare" style="width:100%">Stop sharing</button>`:`<label class="opt"><input type="checkbox" id="shareok"> <span>I am on this bus and agree to share my location while this page is open.</span></label><button class="btn primary" data-act="startshare" style="width:100%">Share my live location</button><p class="msg" id="sharemsg" role="status"></p>`}
+ <small>Your phone’s GPS can stand in for extra hardware. In this prototype your location stays in this browser and is not sent to anyone; showing it to other riders needs a backend. Sharing stops when you close the page.</small>
+ <h3 style="margin-top:14px">Add a crowd photo (optional)</h3>
+ <input type="file" id="photo" accept="image/*" hidden aria-label="Choose crowd photo">
+ <button class="btn" data-act="pickphoto" style="width:100%">Upload crowd photo</button><p class="msg" id="photomsg" role="status"></p>
+ ${mine.map(p=>`<div class="row" style="margin-top:8px"><img src="${p.url}" alt="Crowd photo you added for demo bus ${b.route}" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><small>Added ${ago(p.ts)} · unverified</small><button class="btn sm" data-act="rmphoto" data-id="${p.ts}">Remove</button></div>`).join('')}
+ <small>Please avoid showing faces or personal details. Photos are resized, stay on this device, are not analysed and are not proof of occupancy.</small></div>`}
+function renderCrowd(){
+ const b=curBus(),el=$('#crowd');
+ if(!b||!state.dataOk){el.innerHTML='';return}
+ const c=cat(b.pct),sp=clamp(b.pct+b.trend*6*b.away,5,100),sc=cat(sp);
+ const reps=state.reports.filter(r=>r.bus===b.id).sort((x,y)=>y.ts-x.ts),last=reps[0];
+ const trend=b.trend>0?'Likely to get busier':b.trend<0?'Likely to ease':'Likely to stay similar';
+ const old=last&&(Date.now()-last.ts)/60000>20;
+ el.innerHTML=`<section class="card" aria-labelledby="ct"><h2 id="ct" style="margin-top:0">${t('crowd')}</h2>
+ <div class="warn"><b>DEMO DATA — Not connected to live bus sensors</b></div>
+ <div class="row" style="justify-content:space-between">${chip(c)}<b>${b.pct}% full (illustrative)</b></div>
+ <div class="bar ${c}" role="img" aria-label="Illustrative occupancy ${b.pct} percent"><b style="width:${b.pct}%"></b></div>
+ <div class="kv"><div><small>Estimated at ${esc(S(state.from).name)}</small><b>${CL(sc)}</b></div><div><small>Trend</small><b>${trend}</b></div>
+ <div><small>Data source</small><b>Simulated sample data</b></div><div><small>Last updated</small><b>${b.upd}s ago (demo)</b></div></div>
+ <small>Confidence: <b>Low</b> — values are invented for this prototype. Crowding may change before the bus reaches your stop.</small>
+ <h3 style="margin-top:14px">Report how crowded it is</h3>
+ <form id="rf" novalidate><fieldset><legend class="sr">Crowd level for demo bus ${b.route}</legend>
+ ${[['g','Less crowded'],['a','Moderately crowded'],['r','Very crowded']].map(([k,l])=>`<label class="opt"><input type="radio" name="lvl" value="${k}"> ${chip(k).replace(/<span class="chip (.)"><i><\/i>.*<\/span>/,'<span class="chip $1"><i></i></span>')} ${l}</label>`).join('')}</fieldset>
+ <button class="btn primary" type="submit" style="width:100%">Submit report for ${b.route}</button><p class="msg" id="rmsg" role="status"></p></form>
+ <small>Reports are voluntary, stored only in this browser${storageOk?'':' (storage unavailable — reports last until you close the page)'} and are not shared with other users. A passenger report is not a sensor reading and one report is not proof of current occupancy.</small>
+ ${helpCard(b)}
+ <h3 style="margin-top:12px">Local report history</h3>
+ ${reps.length?reps.slice(0,4).map(r=>`<p style="margin:4px 0">${chip(r.level)} <small>${new Date(r.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${ago(r.ts)}</small></p>`).join(''):'<div class="empty">No reports yet for this bus. Be the first on this device.</div>'}
+ ${old?'<div class="warn">Latest report is over 20 minutes old and may no longer reflect this bus.</div>':''}
+ ${reps.length?'<button class="btn sm" data-act="clearrep" data-id="'+b.id+'">Clear reports for this bus</button>':''}</section>`;
+ $('#rf').addEventListener('submit',e=>{e.preventDefault();const v=$('input[name=lvl]:checked',el);
+  if(!v){const m=$('#rmsg');m.textContent='Choose a crowd level first.';m.className='msg err';return}
+  state.reports.push({bus:b.id,level:v.value,ts:Date.now()});state.reports=state.reports.slice(-40);persist();toast('Report saved on this device only');renderCrowd()})}
+function renderReco(){
+ const l=tripBuses().slice(0,3),el=$('#reco');
+ if(!l.length||!state.dataOk){el.innerHTML='<div class="empty">No demo options for this trip yet.</div>';return}
+ const pen={g:0,a:3,r:8},best=[...l].sort((a,b)=>(a.eta+pen[cat(a.pct)])-(b.eta+pen[cat(b.pct)]))[0],soon=l[0];
+ const note=best.id!==soon.id&&best.eta-soon.eta>8?'Waiting is longer than 8 min — if you must make a connection, take the earlier bus.':best.id!==soon.id?`Waiting ${best.eta-soon.eta} extra min gets you a less crowded ride.`:'The soonest bus is also a good choice.';
+ const rec=b=>{const c=cat(b.pct);return b.id===best.id?'Best balance of wait and comfort':c==='r'?'Quickest option, but expect a packed ride':c==='g'?'Room to sit if you can wait':'Reasonable middle option'};
+ el.innerHTML=`<div class="warn">${note} <b>Illustrative demo data.</b></div>`+l.map(b=>`<div class="card${b.id===best.id?' sel':''}"><div class="row" style="justify-content:space-between"><div><b>Bus ${R(b.route).id}: arrives in ${b.eta} min</b><br><small>${rec(b)} · ${R(b.route).mins} min journey</small></div>${chip(cat(b.pct))}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="cmp" data-id="${b.id}" aria-pressed="${state.compare.includes(b.id)}">Compare</button><button class="btn sm" data-act="sel" data-id="${b.id}">Show on map</button></div></div>`).join('')+
+ (state.compare.length===2?(()=>{const[x,y]=state.compare.map(i=>l.find(b=>b.id===i));return x&&y?`<div class="card"><table><tr><th></th><th>${x.route} (${x.id})</th><th>${y.route} (${y.id})</th></tr><tr><td>Arrives</td><td>${x.eta} min</td><td>${y.eta} min</td></tr><tr><td>Crowd</td><td>${CL(cat(x.pct))}</td><td>${CL(cat(y.pct))}</td></tr><tr><td>Journey</td><td>${R(x.route).mins} min</td><td>${R(y.route).mins} min</td></tr></table></div>`:''})():state.compare.length?'<small>Pick one more bus to compare.</small>':'')}
+function renderChips(){
+ $('#savedchips').innerHTML=state.saved.stops.length?state.saved.stops.map(id=>`<button type="button" class="chip" data-act="pick" data-id="${id}">★ ${esc(state.labels[id]||S(id).name)}</button>`).join(''):'<small>None yet</small>';
+ $('#recentchips').innerHTML=state.recent.length?state.recent.map((r,i)=>`<button type="button" class="chip" data-act="recent" data-id="${i}">${esc(S(r.f).name)}${r.t?' → '+esc(S(r.t).name):''}</button>`).join(''):'<small>No searches yet</small>';
+ const sv=state.saved.stops.includes(state.from),b=$('#savestop');b.setAttribute('aria-pressed',sv);b.textContent=sv?'Pickup stop saved ✓':'Save pickup stop';
+ $('#from').value=S(state.from).name;$('#to').value=state.to?S(state.to).name:''}
+function renderRoutes(){
+ const q=state.rq.trim().toLowerCase(),l=DEMO.routes.filter(r=>!q||(r.id+' '+r.name+' '+r.stops.map(i=>S(i).name).join(' ')).toLowerCase().includes(q));
+ $('#routelist').innerHTML=l.length?l.map(r=>{
+  const open=state.routeOpen===r.id,sv=state.saved.routes.includes(r.id),a=S(r.stops[0]).name,z=S(r.stops[r.stops.length-1]).name;
+  return `<article class="card${state.routeId===r.id?' sel':''}"><div class="row" style="justify-content:space-between"><div><span class="rid">${r.id}</span> <b>${esc(a)} → ${esc(z)}</b><br><small>${r.mins} min · ${r.stops.length} stops · demo route</small></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-act="open" data-id="${r.id}" aria-expanded="${open}">${open?'Hide stops':'Stops & arrivals'}</button><button class="btn sm" data-act="showmap" data-id="${r.id}">Show on map</button><button class="btn sm" data-act="saver" data-id="${r.id}" aria-pressed="${sv}">${sv?'Saved ✓':t('save')}</button></div>
+  ${open?`<ul class="stops">${r.stops.map(id=>{const e=DEMO.buses.filter(b=>b.route===r.id&&b.etas[id]!==undefined).map(b=>b.etas[id]).sort((x,y)=>x-y)[0];return `<li><span>${esc(S(id).name)}</span><b>${e!==undefined?'Next ~'+e+' min':'No demo bus'}</b></li>`}).join('')}</ul><small>Arrival times are estimates from sample data.</small>`:''}</article>`}).join(''):'<div class="empty">No routes match your search. Try "City Bus" or a stop name.</div>'}
+function renderSaved(){
+ const o=state.saved.stops.map(id=>`<div class="tg"><span>${esc(state.labels[id]?state.labels[id]+' · ':'')}${esc(S(id).name)}</span><span class="row"><button class="btn sm" data-act="pick" data-id="${id}">Use as pickup</button><button class="btn sm" data-act="rmstop" data-id="${id}" aria-label="Remove ${esc(S(id).name)}">Remove</button></span></div>`).join('');
+ const rs=state.saved.routes.map(id=>`<div class="tg"><span><b>${id}</b> ${esc(S(R(id).stops[0]).name)} → ${esc(S(R(id).stops.slice(-1)[0]).name)}</span><span class="row"><button class="btn sm" data-act="showmap" data-id="${id}">Map</button><button class="btn sm" data-act="saver" data-id="${id}">Remove</button></span></div>`).join('');
+ const college=Object.keys(state.labels).find(k=>state.labels[k]==='College')||'';
+ $('#savedview').innerHTML=`<div class="card"><h3>Saved stops</h3>${o||'<div class="empty">No saved stops. Open Home and tap “Save pickup stop”.</div>'}</div>
+ <div class="card"><h3>Saved routes</h3>${rs||'<div class="empty">No saved routes. Tap “Save route” on any bus or route.</div>'}</div>
+ <div class="card"><h3>Reminders (demo)</h3>
+ <label class="tg"><span>Notify me when the bus is approaching</span><input type="checkbox" data-set="approach" ${state.set.approach?'checked':''}></label>
+ <label class="tg"><span>Remind me before expected arrival</span><input type="checkbox" data-set="remind" ${state.set.remind?'checked':''}></label>
+ <label class="f" style="margin-top:10px">Remind me this many minutes before<select data-set="before">${[5,10,15].map(n=>`<option ${state.set.before==n?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label class="f">Save my college stop<select id="college"><option value="">Choose a stop</option>${DEMO.stops.map(s=>`<option value="${s.id}" ${s.id===college?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+ <button class="btn dark" data-act="testrem">Preview a reminder</button>
+ <p><small>This only simulates a reminder inside the page. Reliable background push notifications need a server, service workers and your permission, which this prototype does not include.</small></p></div>`}
+function renderProfile(){
+ const tg=(k,l)=>`<label class="tg"><span>${l}</span><input type="checkbox" data-set="${k}" ${state.set[k]?'checked':''}></label>`;
+ $('#profview').innerHTML=`${profileCard()}
+ <div class="card"><label class="f">Preferred language<select id="lang"><option value="en" ${state.lang==='en'?'selected':''}>English</option><option value="kn" ${state.lang==='kn'?'selected':''}>ಕನ್ನಡ (Kannada)</option></select></label><small>Key labels switch language; other text stays in English.</small></div>
+ <div class="card"><h3>Notifications</h3>${tg('approach','Bus approaching alerts')}${tg('crowdAlerts','Crowd level alerts')}${tg('reportNudge','Remind me to report crowding')}<small>Demo preferences only; nothing is sent.</small></div>
+ <div class="card"><h3>Accessibility</h3>${tg('large','Larger text')}${tg('contrast','Higher contrast')}${tg('motion','Reduce motion')}</div>
+ <div class="card"><h3>Saved stops</h3>${state.saved.stops.map(id=>esc(S(id).name)).join(', ')||'None'}</div>
+ <div class="card"><h3>About Suraksha Bus-360</h3><p style="margin:0 0 8px">Your bus. Your time. Your ride. Suraksha Bus-360 is a frontend prototype to help riders plan around bus arrival and crowding.</p>
+ <div class="warn"><b>Demo mode</b> — Live KSRTC data not connected. Buses, times and crowd levels are fictional samples; stop positions are approximate. Replace the DataSource methods in the script with real API calls to go live.</div>
+ <button class="btn sm" data-act="clearall">Clear all local data</button></div>`}
+function applyI18n(){$$('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));document.documentElement.lang=state.lang;$('#rlabel').textContent=state.lang==='kn'?'ಇತ್ತೀಚಿನದು':'Recent'}
+function applySettings(){document.body.classList.toggle('lg',!!state.set.large);document.body.classList.toggle('hc',!!state.set.contrast);document.body.classList.toggle('rm',!!state.set.motion)}
+function render(fit){applyI18n();applySettings();renderChips();renderBuses();renderDetail();renderCrowd();renderReco();renderRoutes();renderSaved();renderProfile();MapView.draw(fit)}
+
+/* ---------- Actions ---------- */
+function go(id){state.tab=id;$$('.tab').forEach(s=>s.hidden=s.id!=='tab-'+id);
+ $$('[data-act=go]').forEach(b=>b.getAttribute('aria-current')!==null||true);$$('.dnav button,.bnav button').forEach(b=>b.dataset.id===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ closePop();if(id==='home')MapView.refresh()}
+function closePop(){$('#notif').hidden=true;$('#bell').setAttribute('aria-expanded','false')}
+function toggleList(arr,v){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);return i<0}
+function nearest(u){return DEMO.stops.map(s=>({s,d:km(u.lat,u.lng,s.lat,s.lng)})).sort((a,b)=>a.d-b.d)[0]}
+function locate(){
+ if(!navigator.geolocation){msg('This browser cannot share location. Type a stop name instead.',1);$('#from').focus();return}
+ msg('Waiting for your permission…');
+ navigator.geolocation.getCurrentPosition(p=>{
+  state.user={lat:p.coords.latitude,lng:p.coords.longitude};const n=nearest(state.user);state.from=n.s.id;
+  msg(n.d>30?`You are ${Math.round(n.d)} km from the fictional demo area. Showing the nearest demo stop: ${n.s.name}.`:`Nearest demo stop: ${n.s.name} (${n.d.toFixed(1)} km).`);
+  render(true)},
+ e=>{msg(e.code===1?'Location permission was denied. Nothing was shared — type or pick a stop manually.':'Could not get your location. Type or pick a stop manually.',1);$('#from').focus()},{timeout:10000,maximumAge:60000})}
+function findStop(v){const q=v.trim().toLowerCase();if(!q)return null;const ex=DEMO.stops.find(s=>s.name.toLowerCase()===q);if(ex)return ex;const m=DEMO.stops.filter(s=>s.name.toLowerCase().includes(q));return m.length===1?m[0]:null}
+function act(a,id){
+ switch(a){
+ case 'go':go(id);break;
+ case 'focusdest':go('home');$('#to').focus();break;
+ case 'locate':locate();break;
+ case 'recenter':MapView.recenter();break;
+ case 'filter':state.filter=id;renderBuses();break;
+ case 'sel':{const b=DEMO.buses.find(x=>x.id===id);state.busId=id;state.routeId=b.route;state.detailOpen=true;render(true);break}
+ case 'closedetail':state.detailOpen=false;renderDetail();break;
+ case 'view':state.routeId=id;state.routeOpen=id;go('routes');render(true);break;
+ case 'showmap':state.routeId=id;go('home');render(true);toast('Showing route '+id+' on the map');break;
+ case 'open':state.routeOpen=state.routeOpen===id?null:id;state.routeId=id;render(true);break;
+ case 'saver':{const on=toggleList(state.saved.routes,id);persist();toast(on?'Route '+id+' saved':'Route '+id+' removed');render();break}
+ case 'togstop':{const on=toggleList(state.saved.stops,state.from);persist();toast(on?'Stop saved':'Stop removed');render();break}
+ case 'rmstop':state.saved.stops=state.saved.stops.filter(x=>x!==id);persist();render();break;
+ case 'pick':state.from=id;if(state.to===id)state.to=null;go('home');msg('');render(true);break;
+ case 'recent':{const r=state.recent[id];state.from=r.f;state.to=r.t;msg('');render(true);break}
+ case 'cmp':{const i=state.compare.indexOf(id);if(i>=0)state.compare.splice(i,1);else{state.compare.push(id);if(state.compare.length>2)state.compare.shift()}renderReco();break}
+ case 'clearrep':state.reports=state.reports.filter(r=>r.bus!==id);persist();renderCrowd();toast('Local reports cleared');break;
+ case 'startshare':startShare();break;
+ case 'stopshare':stopShare();toast('Location sharing stopped');break;
+ case 'pickphoto':{const f=$('#photo');if(f)f.click();break}
+ case 'rmphoto':state.photos=state.photos.filter(p=>String(p.ts)!==id);renderCrowd();break;
+ case 'logout':Gate.out();break;
+ case 'changebus':Gate.change();break;
+ case 'testrem':toast(`Demo reminder: Bus ${(curBus()||{route:'101'}).route} is about ${state.set.before} min away (simulated)`);break;
+ case 'clearall':try{Object.keys(localStorage).filter(k=>k.startsWith('bm_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  state.saved={stops:[],routes:[]};state.reports=[];state.recent=[];toast('Local data cleared');render();break}}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(el){act(el.dataset.act,el.dataset.id);return}
+ if(!e.target.closest('#notif')&&!e.target.closest('#bell'))closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+$('#bell').addEventListener('click',()=>{const p=$('#notif');p.hidden=!p.hidden;$('#bell').setAttribute('aria-expanded',!p.hidden)});
+$('#handle').addEventListener('click',()=>{const m=document.documentElement.style,c=m.getPropertyValue('--maph')==='20%';m.setProperty('--maph',c?'36%':'20%');$('#handle').setAttribute('aria-expanded',c);MapView.refresh()});
+$('#sf').addEventListener('submit',e=>{
+ e.preventDefault();const fv=$('#from').value,tv=$('#to').value;
+ if(!fv.trim()){msg('Enter a pickup stop or tap “Use my location”.',1);return}
+ const f=findStop(fv),d=findStop(tv),names=DEMO.stops.map(s=>s.name).join(', ');
+ if(!f){msg(`No demo stop matches “${fv.trim()}”. Try: ${names}.`,1);return}
+ if(tv.trim()&&!d){msg(`No demo stop matches “${tv.trim()}”. Try: ${names}.`,1);return}
+ if(d&&d.id===f.id){msg('Pickup and destination are the same stop.',1);return}
+ state.from=f.id;state.to=d?d.id:null;
+ state.recent=[{f:f.id,t:state.to},...state.recent.filter(r=>!(r.f===f.id&&r.t===state.to))].slice(0,4);persist();
+ const n=tripBuses().length;msg(n?`${n} demo bus${n>1?'es':''} found for this trip.`:'No demo buses serve that trip.',!n);render(true)});
+$('#rsearch').addEventListener('input',e=>{state.rq=e.target.value;renderRoutes()});
+/* Suggestions while typing */
+['from','to'].forEach(id=>{const el=$('#'+id),box=document.createElement('div');box.hidden=true;el.parentNode.after(box);
+ const show=()=>{const q=el.value.trim().toLowerCase(),l=q?DEMO.stops.filter(s=>s.name.toLowerCase().includes(q)&&s.name.toLowerCase()!==q).slice(0,5):[];
+  box.hidden=!l.length;box.innerHTML=l.map(s=>`<button type="button" class="opt" style="width:100%;text-align:left" data-name="${esc(s.name)}">📍 ${esc(s.name)}</button>`).join('')};
+ el.addEventListener('input',show);el.addEventListener('focus',()=>el.select());
+ el.addEventListener('blur',()=>setTimeout(()=>box.hidden=true,200));
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-name]');if(b){el.value=b.dataset.name;box.hidden=true}})});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.set){const k=el.dataset.set;state.set[k]=el.type==='checkbox'?el.checked:+el.value;persist();applySettings()}
+ else if(el.id==='photo'){addPhoto(el.files[0])}
+ else if(el.id==='lang'){state.lang=el.value;persist();render()}
+ else if(el.id==='college'){Object.keys(state.labels).forEach(k=>{if(state.labels[k]==='College')delete state.labels[k]});
+  if(el.value){state.labels[el.value]='College';if(!state.saved.stops.includes(el.value))state.saved.stops.push(el.value);toast('College stop saved')}persist();render()}});
+
+/* ---------- Real road routes (OpenStreetMap tiles + OSRM routing, no API key needed) ---------- */
+const Roads={c:{},p:{},warned:false,
+ load(r){if(this.c[r.id]||this.p[r.id]||!window.L)return;this.p[r.id]=1;
+  fetch('https://router.project-osrm.org/route/v1/driving/'+r.stops.map(i=>S(i).lng+','+S(i).lat).join(';')+'?overview=full&geometries=geojson')
+  .then(x=>x.json()).then(j=>{const g=j.routes&&j.routes[0]&&j.routes[0].geometry.coordinates;if(!g||g.length<2)throw 0;this.c[r.id]=g.map(q=>[q[1],q[0]]);if(state.routeId===r.id)MapView.draw(true)})
+  .catch(()=>{if(!this.warned){this.warned=true;toast('Road routing is unavailable right now. Showing a straight line between stops.')}}).finally(()=>{delete this.p[r.id]})},
+ /* demo buses are placed on the road line; replace with live GPS from DataSource */
+ at(b){const g=this.c[b.route];if(!g)return[b.lat,b.lng];const n=+b.id.slice(1);return g[Math.floor((.15+((n*37)%70)/100)*(g.length-1))]}};
+
+/* ---------- Demo login + route picker. No real authentication; passwords are never stored. ---------- */
+const ROLES={student:'Student',parent:'Parent',college:'College admin',transport:'Transport admin'};
+function pickRoute(id){
+ const r=R(id),b=DEMO.buses.find(x=>x.route===id);
+ Object.assign(state,{routeId:id,from:r.stops[0],to:r.stops[r.stops.length-1],busId:b.id,filter:'all',compare:[],detailOpen:true});
+ Gate.close();go('home');render(true);toast('Showing buses on route '+id)}
+const Gate={role:'student',sess:null,
+ say(id,m,err){const e=$(id);e.textContent=m;e.className='msg'+(err?' err':'')},
+ open(step){$$('header.top,.demo,main,.bnav').forEach(e=>{e.inert=true});$('#lf').hidden=step!=='lf';$('#cf').hidden=step!=='cf';$('#gate').hidden=false;setTimeout(()=>$(step==='lf'?'#lu':'#bc').focus(),50)},
+ close(){$$('header.top,.demo,main,.bnav').forEach(e=>{e.inert=false});$('#gate').hidden=true;const a=$('[aria-label="Open profile"]');if(a&&this.sess)a.textContent=this.sess.email[0].toUpperCase();MapView.refresh()},
+ list(){const q=$('#bc').value.trim().toLowerCase(),l=DEMO.routes.filter(r=>(r.id+' '+r.name).toLowerCase().includes(q));
+  $('#codelist').innerHTML=l.length?l.map(r=>`<button type="button" class="opt" data-route="${r.id}" style="width:100%;text-align:left"><span class="rid">${r.id}</span>${esc(r.name)}</button>`).join(''):'<small>No route matches. Try 101, 201 or a town name.</small>'},
+ routeStep(){$('#who').textContent='Signed in as '+this.sess.email+' ('+ROLES[this.sess.role]+')';$('#bc').value='';this.say('#cmsg','');this.list();this.open('cf')},
+ init(){this.open('lf')},
+ out(){try{localStorage.removeItem('bm_session')}catch(e){}location.reload()},
+ change(){this.routeStep()}};
+function profileCard(){const s=Gate.sess;return `<div class="card"><b>${esc(s?s.email:'Guest')}</b><br><small>${s?ROLES[s.role]:'Not signed in'}</small><div class="row" style="margin-top:10px"><button class="btn sm" data-act="changebus">Change route</button><button class="btn sm" data-act="logout">Sign out</button></div></div>`}
+$('#roles').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;Gate.role=b.dataset.role;$$('#roles button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#lf').addEventListener('submit',e=>{e.preventDefault();const u=$('#lu').value.trim().toLowerCase();
+ if(!/^[^\s@]+@gmail\.com$/.test(u))return Gate.say('#lmsg','Enter a Gmail ID, like name@gmail.com.',1);
+ if(!$('#lp').value)return Gate.say('#lmsg','Enter any password.',1);
+ Gate.sess={email:u,role:Gate.role};store.set('session',Gate.sess);$('#lp').value='';Gate.say('#lmsg','');render();Gate.routeStep()});
+$('#bc').addEventListener('input',()=>Gate.list());
+$('#cf').addEventListener('submit',e=>{e.preventDefault();const b=$('#codelist [data-route]');if(b&&$('#bc').value.trim())pickRoute(b.dataset.route);else Gate.say('#cmsg','Type a route number or tap a route.',1)});
+$('#codelist').addEventListener('click',e=>{const c=e.target.closest('[data-route]');if(c)pickRoute(c.dataset.route)});
+$('#gout').addEventListener('click',()=>Gate.out());
+
+/* Some file viewers block real form submission, so fire the submit handlers directly */
+const send=f=>f.dispatchEvent(new Event('submit',{cancelable:true}));
+document.addEventListener('click',e=>{const b=e.target.closest('button[type=submit]');if(b&&b.form){e.preventDefault();send(b.form)}});
+$('#bc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send($('#cf'))}});
+
+/* ---------- Boot ---------- */
+(async()=>{
+ try{const[stops,routes,buses]=await Promise.all([DataSource.getStops(),DataSource.getRoutes(),DataSource.getBuses()]);
+  if(!stops||!routes||!buses)throw new Error('empty')}catch(e){state.dataOk=false}
+ MapView.init();
+ const st=document.createElement('style');st.textContent='.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';document.head.appendChild(st);
+ if(!storageOk)toast('Saving is unavailable in this browser; changes last for this visit only.');
+ Gate.init();go('home');render(true);MapView.refresh();
+ addEventListener('resize',()=>MapView.refresh());
+})();
+})();
+</script>
+</body>
+</html>
